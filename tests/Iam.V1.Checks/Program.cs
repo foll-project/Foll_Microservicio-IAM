@@ -103,7 +103,7 @@ var recipientResponse = await recipientController.Get(1) as OkObjectResult;
 Check(recipientResponse is not null, "notification recipient reads existing IAM user");
 var recipientJson = JsonSerializer.SerializeToElement(recipientResponse!.Value);
 Check(recipientJson.TryGetProperty("FirstName", out _) && recipientJson.TryGetProperty("LastName", out _) && recipientJson.TryGetProperty("PhoneNumber", out _) &&
-    !recipientJson.TryGetProperty("PasswordHash", out _) && !recipientJson.TryGetProperty("Email", out _), "notification recipient exposes only minimal contact fields");
+    !recipientJson.TryGetProperty("PasswordHash", out _) && recipientJson.TryGetProperty("Email", out _), "notification recipient exposes contact fields including email without password hash");
 if (args.Contains("--rabbitmq")) await RabbitMqChecks.RunAsync(Check);
 Console.WriteLine($"{count} checks passed.");
 

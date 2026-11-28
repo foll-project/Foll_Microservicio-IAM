@@ -14,6 +14,6 @@ public class NotificationRecipientController(IUserQueryService users) : Controll
     {
         if (userId <= 0) return NotFound();
         var user = await users.GetUserInfoByIdAsync(userId);
-        return user is null ? NotFound() : Ok(new { user.UserId, user.FirstName, user.LastName, user.PhoneNumber });
+        return user is null ? NotFound() : Ok(new { user.UserId, user.FirstName, user.LastName, user.PhoneNumber, user.Email });
     }
 }
