@@ -18,6 +18,19 @@ using foll_iam.Shared.Infrastructure.Swagger;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Cloud Run inyecta PORT (fallback 8080).
+var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
+// Detrás de Cloud Run / Kong: confiar en los headers X-Forwarded-*.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor |
+                               Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -134,24 +147,23 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-else if (builder.Configuration.GetValue<bool>("Swagger:Enabled"))
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// Cloud Run termina TLS: respetar X-Forwarded-* del proxy.
+app.UseForwardedHeaders();
 
-if (!app.Environment.IsDevelopment())
+// Swagger habilitado en todos los entornos (pruebas en Cloud Run).
+app.UseSwagger();
+app.UseSwaggerUI();
+
+// Solo en desarrollo local; en Cloud Run el proxy ya maneja HTTPS.
+if (app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapGet("/health", () => Results.Ok("OK")).AllowAnonymous();
 
 app.MapControllers();
 
